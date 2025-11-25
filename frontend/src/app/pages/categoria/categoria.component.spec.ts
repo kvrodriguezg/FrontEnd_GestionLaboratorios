@@ -1,102 +1,105 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CategoriaComponent } from './categoria.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { FavoritosService } from 'src/app/services/favoritos.service';
-import { RecetasService } from 'src/app/services/recetas.service';
+import { LaboratoriosService } from 'src/app/services/laboratorios.service';
 
-//Simula el servicio de favoritos con dos métodos falsos
 const mockFavoritosService = {
-  esFavorito: (nombre: string) => false,             //Siempre devuelve false
-  alternarFavorito: (nombre: string) => 'Agregado'   //Siempre devuelve 'Agregado'
+  esFavorito: (id: number) => false,
+  alternarFavorito: (id: number) => 'Agregado'
 };
 
-//Simula el servicio de recetas que devuelve una receta en la categoría "postres"
-const mockRecetasService = {
-  getRecetasPorCategoria: () => ({
-    postres: [
-      { nombre: 'Tarta', ingredientes: ['harina'], instrucciones: ['mezclar'] }
-    ]
-  })
+const mockLaboratoriosService = {
+  getLaboratoriosPorCategoria: (categoria: string) => [
+    {
+      id: 1,
+      nombre: 'Laboratorio 1',
+      categoria: 'clinico',
+      descripcion: 'Desc',
+      ubicacion: 'Ubicacion',
+      capacidad: 10,
+      imagen: 'img.png',
+      equipamiento: [],
+      estado: 'disponible'
+    }
+  ]
+};
+
+const mockRouter = {
+  navigate: jasmine.createSpy('navigate')
 };
 
 describe('CategoriaComponent', () => {
-  let component: CategoriaComponent;                     //Componente a probar
-  let fixture: ComponentFixture<CategoriaComponent>;     //Fixture que permite acceder al DOM y al componente
+  let component: CategoriaComponent;
+  let fixture: ComponentFixture<CategoriaComponent>;
 
-  //beforeEach se ejecuta antes de cada prueba
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [CategoriaComponent],                //Declara el componente que se está probando
-      schemas: [NO_ERRORS_SCHEMA],                       //Ignora errores de elementos desconocidos en la plantilla
-      providers: [                                       //Proveedores simulados
+      declarations: [CategoriaComponent],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
         {
-          //Simula la ruta con el parámetro 'tipo' que siempre devolverá 'postres'
           provide: ActivatedRoute,
           useValue: {
             paramMap: of({
-              get: (key: string) => (key === 'tipo' ? 'postres' : null)
+              get: (key: string) => (key === 'tipo' ? 'clinico' : null)
             }),
             snapshot: {
               paramMap: {
-                get: (key: string) => (key === 'tipo' ? 'postres' : null)
+                get: (key: string) => (key === 'tipo' ? 'clinico' : null)
               }
             }
           }
         },
         { provide: FavoritosService, useValue: mockFavoritosService },
-        { provide: RecetasService, useValue: mockRecetasService }
+        { provide: LaboratoriosService, useValue: mockLaboratoriosService },
+        { provide: Router, useValue: mockRouter }
       ]
-    }).compileComponents(); //Compila el módulo de pruebas
+    }).compileComponents();
 
-    //Crea una instancia del componente
     fixture = TestBed.createComponent(CategoriaComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges(); //Detecta los cambios iniciales en el componente
+    fixture.detectChanges();
   });
 
-  //Verifica que el componente se cree correctamente
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  //Verifica que al inicializar el componente se cargan las recetas y se marcan como favoritas si corresponde
-  it('debe cargar recetas y asignar esFavorita en ngOnInit', () => {
+  it('debe cargar laboratorios y asignar esFavorito en ngOnInit', () => {
     const favoritosService = TestBed.inject(FavoritosService);
-    spyOn(favoritosService, 'esFavorito').and.returnValue(true); //Fuerza a que siempre devuelva true
+    spyOn(favoritosService, 'esFavorito').and.returnValue(true);
 
-    component.ngOnInit(); //Llama al método de inicialización
+    component.ngOnInit();
 
-    expect(component.recetas.length).toBe(1); //Se espera una receta
-    expect(component.recetas[0].nombre).toBe('Tarta');
-    expect(component.recetas[0].esFavorita).toBeTrue(); //Se espera que esté marcada como favorita
+    expect(component.laboratorios.length).toBe(1);
+    expect(component.laboratorios[0].nombre).toBe('Laboratorio 1');
+    expect(component.laboratorios[0].esFavorito).toBeTrue();
   });
 
-  //Verifica que se pueda alternar una receta como favorita y que se muestre una alerta
   it('debe alternar favorito y actualizar estado visual', () => {
-    //Simula que la receta ya está en el componente
-    component.recetas = [{ nombre: 'Tarta', esFavorita: false }];
+    component.laboratorios = [{ id: 1, nombre: 'Laboratorio 1', esFavorito: false }];
     const favoritosService = TestBed.inject(FavoritosService);
-    spyOn(favoritosService, 'alternarFavorito').and.returnValue('Agregado'); //Devuelve un mensaje simulado
+    spyOn(favoritosService, 'alternarFavorito').and.returnValue('Agregado');
 
-    spyOn(window, 'alert'); //Espía la función alert para verificar si se llama
+    spyOn(window, 'alert');
 
-    component.manejarFavorito('Tarta'); //Llama al método que alterna favorito
+    component.manejarFavorito(1);
 
-    expect(component.recetas[0].esFavorita).toBeTrue(); //Se espera que ahora sea favorita
-    expect(window.alert).toHaveBeenCalledWith('Agregado'); //Se espera que se haya mostrado el mensaje
+    expect(component.laboratorios[0].esFavorito).toBeTrue();
+    expect(window.alert).toHaveBeenCalledWith('Agregado');
   });
 
-  //Verifica que se pueda abrir un modal con los datos de la receta seleccionada
-  it('debe asignar recetaSeleccionada y mostrar modal', () => {
-    const recetaMock = { nombre: 'Tarta', descripcion: 'Deliciosa' };
+  it('debe asignar laboratorioSeleccionado y mostrar modal', () => {
+    const labMock: any = { id: 1, nombre: 'Laboratorio 1', descripcion: 'Desc' };
     const showSpy = jasmine.createSpy('show');
-    (component as any).modalInstance = { show: showSpy }; //Simula el modal
+    (component as any).modalInstance = { show: showSpy };
 
-    component.abrirModal(recetaMock); //Abre el modal con la receta
+    component.abrirModal(labMock);
 
-    expect(component.recetaSeleccionada).toEqual(recetaMock); //Se espera que se haya asignado la receta
-    expect(showSpy).toHaveBeenCalled(); //Se espera que se haya mostrado el modal
+    expect(component.laboratorioSeleccionado).toEqual(labMock);
+    expect(showSpy).toHaveBeenCalled();
   });
 });

@@ -1,46 +1,40 @@
 <app-nav></app-nav>
 
 <header class="text-center my-4">
-  <link rel="icon" type="image/x-icon" href="img/logo_mesa_digital.png">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
-  <img src="assets/img/logo_mesa_digital.png" class="logo mb-3" alt="Logo" />
+  <link rel="icon" type="image/logo_lab_nav" href="img/logo_lab_manager.png">
+  <link rel="icon" type="image/logo_lab_nav" href="img/logo_lab_manager.png">
+  <img src="assets/img/logo_lab_manager.png" class="logo mb-3" alt="Logo" />
   <h1 class="text-capitalize">{{ tipo }}</h1>
 </header>
 
-<main class="categorias d-flex flex-wrap justify-content-center gap-4">
-  <app-receta-card
-    *ngFor="let receta of recetas"
-    [receta]="receta"
-    (verDetalle)="abrirModal(receta)"
-    (toggleFavoritoClick)="manejarFavorito($event)">
-  </app-receta-card>
+<main class="container">
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    <div class="col" *ngFor="let lab of laboratorios">
+      <app-laboratorio-card [laboratorio]="lab" (verDetalle)="abrirModal(lab)"
+        (toggleFavoritoClick)="manejarFavorito($event)">
+      </app-laboratorio-card>
+    </div>
+  </div>
 </main>
 
 <!-- Modal único -->
-<div class="modal fade" id="modalReceta" tabindex="-1" #modalReceta>
+<div class="modal fade" id="modalLaboratorio" tabindex="-1" #modalLaboratorio>
   <div class="modal-dialog modal-dialog-scrollable modal-xl">
-    <div class="modal-content" *ngIf="recetaSeleccionada">
+    <div class="modal-content" *ngIf="laboratorioSeleccionado">
       <div class="modal-header">
-        <h5 class="modal-title">{{ recetaSeleccionada.nombre }}</h5>
+        <h5 class="modal-title">{{ laboratorioSeleccionado.nombre }}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p>{{ recetaSeleccionada.descripcion }}</p>
+        <p>{{ laboratorioSeleccionado.descripcion }}</p>
+        <p><strong>Ubicación:</strong> {{ laboratorioSeleccionado.ubicacion }}</p>
+        <p><strong>Capacidad:</strong> {{ laboratorioSeleccionado.capacidad }} personas</p>
+        <p><strong>Estado:</strong> {{ laboratorioSeleccionado.estado }}</p>
 
-        <h5>Ingredientes:</h5>
+        <h5>Equipamiento:</h5>
         <ul>
-          <li *ngFor="let ing of recetaSeleccionada.ingredientes">{{ ing }}</li>
+          <li *ngFor="let item of laboratorioSeleccionado.equipamiento">{{ item }}</li>
         </ul>
-
-        <h6 *ngIf="recetaSeleccionada.servir">Para servir:</h6>
-        <ul *ngIf="recetaSeleccionada.servir">
-          <li *ngFor="let item of recetaSeleccionada.servir">{{ item }}</li>
-        </ul>
-
-        <h5>Instrucciones:</h5>
-        <ol>
-          <li *ngFor="let paso of recetaSeleccionada.instrucciones">{{ paso }}</li>
-        </ol>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>

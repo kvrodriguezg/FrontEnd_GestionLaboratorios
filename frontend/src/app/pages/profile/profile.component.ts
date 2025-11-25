@@ -1,14 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { Router } from '@angular/router';
-/**
- * Componente que representa el perfil del usuario,
- * permite visualizar y actualizar sus datos personales.
- *
- * @export
- * @class ProfileComponent
- * @implements {OnInit}
- */
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.component.html',
@@ -20,7 +12,7 @@ export class ProfileComponent implements OnInit {
   usuarios: any[] = [];
   rut: string = '';
 
-  constructor(private router: Router, private fb: FormBuilder) {}
+  constructor(private router: Router, private fb: FormBuilder) { }
 
   ngOnInit(): void {
     const sesionStorage = localStorage.getItem('sesion');
@@ -68,6 +60,13 @@ export class ProfileComponent implements OnInit {
     const formData = this.perfilForm.value;
     const index = this.usuarios.findIndex(u => u.email === this.sesion.email);
     if (index !== -1) {
+      //Verificar si el nuevo correo ya está en uso por otro usuario
+      const correoExiste = this.usuarios.some((u, i) => i !== index && u.email === formData.email);
+      if (correoExiste) {
+        alert('El correo electrónico ya está en uso por otro usuario.');
+        return;
+      }
+
       this.usuarios[index] = {
         ...this.usuarios[index],
         ...formData
@@ -100,7 +99,7 @@ export class ProfileComponent implements OnInit {
   emailPersonalizadoValidator(): ValidatorFn {
     const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return (control: AbstractControl): ValidationErrors | null => {
-      if (!control.value) return null; // no validar si está vacío, ya lo hace Validators.required
+      if (!control.value) return null;
 
       const valido = regexEmail.test(control.value.trim());
       return valido ? null : { emailInvalido: true };

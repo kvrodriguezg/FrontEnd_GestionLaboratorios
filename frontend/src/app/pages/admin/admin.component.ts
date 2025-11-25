@@ -1,16 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
-/**
- * Componente que administra la gestión de usuarios en la aplicación.
- * Permite listar, editar y eliminar usuarios almacenados en localStorage.
- * Solo es accesible para usuarios con sesión de tipo 'admin'.
- *
- * @export
- * @class AdminComponent
- * @implements {OnInit}
- */
-
 @Component({
   selector: 'app-admin',
   templateUrl: './admin.component.html',
@@ -59,13 +49,18 @@ export class AdminComponent implements OnInit {
       return;
     }
 
-    // Actualiza correo de sesión si corresponde
     if (usuario.email === this.sesion.email) {
       this.sesion.email = nuevoCorreo;
       localStorage.setItem('sesion', JSON.stringify(this.sesion));
     }
 
-    // Actualiza usuario
+    //Verificar si el correo ya existe en otro usuario
+    const correoExiste = this.usuarios.some((u, i) => i !== index && u.email === nuevoCorreo);
+    if (correoExiste) {
+      alert('El correo electrónico ya está en uso por otro usuario.');
+      return;
+    }
+
     this.usuarios[index].nombre = nuevoNombre;
     this.usuarios[index].email = nuevoCorreo;
     this.usuarios[index].telefono = nuevoTelefono;

@@ -1,0 +1,104 @@
+<app-nav></app-nav>
+
+<div class="container mt-5" *ngIf="esAdmin">
+  <h2 class="text-center mb-4">Gestión de Laboratorios</h2>
+
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+      {{ editando ? 'Editar Laboratorio' : 'Agregar Nuevo Laboratorio' }}
+    </div>
+    <div class="card-body">
+      <form (ngSubmit)="guardar()">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Nombre</label>
+            <input type="text" class="form-control" [(ngModel)]="formulario.nombre" name="nombre" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Categoría</label>
+            <select class="form-select" [(ngModel)]="formulario.categoria" name="categoria" required>
+              <option value="clinico">Clínico</option>
+              <option value="investigacion">Investigación</option>
+              <option value="educativo">Educativo</option>
+              <option value="industrial">Industrial</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" [(ngModel)]="formulario.descripcion" name="descripcion" rows="2"
+            required></textarea>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Ubicación</label>
+            <input type="text" class="form-control" [(ngModel)]="formulario.ubicacion" name="ubicacion" required>
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Capacidad</label>
+            <input type="number" class="form-control" [(ngModel)]="formulario.capacidad" name="capacidad" required>
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Estado</label>
+            <select class="form-select" [(ngModel)]="formulario.estado" name="estado" required>
+              <option value="disponible">Disponible</option>
+              <option value="mantenimiento">Mantenimiento</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Imagen URL</label>
+          <input type="text" class="form-control" [(ngModel)]="formulario.imagen" name="imagen" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Equipamiento</label>
+          <div class="input-group mb-2">
+            <input type="text" class="form-control" [(ngModel)]="nuevoEquipamiento" name="nuevoEquipamiento"
+              placeholder="Nuevo equipo">
+            <button type="button" class="btn btn-outline-secondary" (click)="agregarEquipamiento()">Agregar</button>
+          </div>
+          <ul class="list-group">
+            <li class="list-group-item d-flex justify-content-between align-items-center"
+              *ngFor="let equipo of formulario.equipamiento; let i = index">
+              {{ equipo }}
+              <button type="button" class="btn btn-danger btn-sm" (click)="eliminarEquipamiento(i)">X</button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="cancelar()">Cancelar</button>
+          <button type="submit" class="btn btn-success">{{ editando ? 'Actualizar' : 'Guardar' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-4 mb-4" *ngFor="let lab of laboratorios">
+      <div class="card h-100">
+        <img [src]="lab.imagen" class="card-img-top" [alt]="lab.nombre" style="height: 200px; object-fit: cover;">
+        <div class="card-body">
+          <h5 class="card-title">{{ lab.nombre }}</h5>
+          <p class="card-text text-muted">{{ lab.categoria | titlecase }}</p>
+          <p class="card-text">{{ lab.descripcion }}</p>
+          <p class="card-text"><small class="text-muted">{{ lab.ubicacion }}</small></p>
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+          <button class="btn btn-primary btn-sm" (click)="editar(lab)">Editar</button>
+          <button class="btn btn-danger btn-sm" (click)="eliminar(lab.id)">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container mt-5 text-center" *ngIf="!esAdmin">
+  <h3>Acceso denegado</h3>
+  <p>Solo los administradores pueden gestionar laboratorios.</p>
+  <a routerLink="/" class="btn btn-primary">Volver al inicio</a>
+</div>

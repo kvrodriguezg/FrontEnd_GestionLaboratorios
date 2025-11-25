@@ -2,18 +2,7 @@ import { Component, OnInit, AfterViewInit, ElementRef, ViewChild } from '@angula
 import { Router } from '@angular/router';
 import { Modal } from 'bootstrap';
 import { FavoritosService } from 'src/app/services/favoritos.service';
-import { RecetasService } from 'src/app/services/recetas.service';
-
-/**
- * Componente que muestra las recetas favoritas del usuario normal.
- * Permite visualizar las recetas favoritas filtradas según la sesión activa.
- * Incluye la funcionalidad para abrir un modal con detalles de la receta seleccionada.
- * Solo usuarios con sesión tipo 'normal' pueden acceder a esta vista.
- *
- * @export
- * @class FavoritesComponent
- * @implements {OnInit, AfterViewInit}
- */
+import { LaboratoriosService, Laboratorio } from 'src/app/services/laboratorios.service';
 
 @Component({
   selector: 'app-favorites',
@@ -21,15 +10,15 @@ import { RecetasService } from 'src/app/services/recetas.service';
   styleUrls: ['./favorites.component.css']
 })
 export class FavoritesComponent implements OnInit, AfterViewInit {
-  recetasFavoritas: any[] = [];
-  recetaSeleccionada: any = null;
+  laboratoriosFavoritos: any[] = [];
+  laboratorioSeleccionado: Laboratorio | null = null;
   private modalInstance: Modal | null = null;
 
-  @ViewChild('modalReceta') modalReceta!: ElementRef;
+  @ViewChild('modalLaboratorio') modalLaboratorio!: ElementRef;
 
   constructor(
     private favoritosService: FavoritosService,
-    private recetasService: RecetasService,
+    private laboratoriosService: LaboratoriosService,
     private router: Router
   ) { }
 
@@ -37,37 +26,33 @@ export class FavoritesComponent implements OnInit, AfterViewInit {
     const favoritos = this.favoritosService.obtenerFavoritos();
     const sesion = this.favoritosService.obtenerSesion();
 
-
     if (!sesion || sesion.tipo === 'admin') {
       alert('Debes iniciar sesión como usuario normal para ver tus favoritos.');
-      this.router.navigate(['/']); 
+      this.router.navigate(['/']);
       return;
     }
 
     const favoritosUsuario = favoritos.filter(f => f.email === sesion.email);
+    const todosLaboratorios = this.laboratoriosService.getLaboratorios();
 
-    this.recetasFavoritas = [];
-
-    const recetasPorCategoria = this.recetasService.getRecetasPorCategoria();
-
-    for (const tipo in recetasPorCategoria) {
-      const recetas = recetasPorCategoria[tipo];
-      for (const receta of recetas) {
-        if (favoritosUsuario.some(f => f.receta === receta.nombre)) {
-          this.recetasFavoritas.push(receta);
-        }
-      }
-    }
+    this.laboratoriosFavoritos = todosLaboratorios.filter(lab =>
+      favoritosUsuario.some(f => f.laboratorioId === lab.id)
+    ).map(lab => ({ ...lab, esFavorito: true }));
   }
 
   ngAfterViewInit(): void {
-    if (this.modalReceta) {
-      this.modalInstance = new Modal(this.modalReceta.nativeElement);
+    if (this.modalLaboratorio) {
+      this.modalInstance = new Modal(this.modalLaboratorio.nativeElement);
     }
   }
 
-  abrirModal(receta: any): void {
-    this.recetaSeleccionada = receta;
+  abrirModal(laboratorio: Laboratorio): void {
+    this.laboratorioSeleccionado = laboratorio;
     this.modalInstance?.show();
+  }
+
+  manejarFavorito(id: number): void {
+    this.favoritosService.alternarFavorito(id);
+    this.laboratoriosFavoritos = this.laboratoriosFavoritos.filter(l => l.id !== id);
   }
 }

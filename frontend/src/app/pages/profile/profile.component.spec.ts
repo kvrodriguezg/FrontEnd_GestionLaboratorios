@@ -3,18 +3,12 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ProfileComponent } from './profile.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-/**
- * Pruebas unitarias para el componente {@link ProfileComponent}.
- * 
- * Verifica la correcta inicialización del formulario, comportamiento de validación
- * y persistencia de datos en el almacenamiento local.
- */
+
 describe('ProfileComponent', () => {
   let component: ProfileComponent;
   let fixture: ComponentFixture<ProfileComponent>;
   let routerSpy = { navigate: jasmine.createSpy('navigate') };
 
-  //Datos simulados en localStorage
   const sesionMock = { email: 'test@ejemplo.com' };
   const usuariosMock = [
     {
@@ -27,7 +21,6 @@ describe('ProfileComponent', () => {
   ];
 
   beforeEach(async () => {
-    //Configurar el TestBed
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule],
       declarations: [ProfileComponent],
@@ -35,7 +28,6 @@ describe('ProfileComponent', () => {
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
 
-    //Simular localStorage
     spyOn(localStorage, 'getItem').and.callFake((key: string) => {
       if (key === 'sesion') return JSON.stringify(sesionMock);
       if (key === 'usuarios') return JSON.stringify(usuariosMock);
@@ -46,7 +38,7 @@ describe('ProfileComponent', () => {
 
     fixture = TestBed.createComponent(ProfileComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges(); //detecta cambios y ejecuta ngOnInit
+    fixture.detectChanges();
   });
 
   it('should create the component', () => {
@@ -67,16 +59,12 @@ describe('ProfileComponent', () => {
   });
 
   it('should save changes and update localStorage', () => {
-    //Preparar el spy para alert
     spyOn(window, 'alert');
 
-    //Cambiar algún dato válido
     component.perfilForm.get('nombre')?.setValue('Nuevo Nombre');
 
-    //Ejecutar guardarCambios
     component.guardarCambios();
 
-    //Verificar que localStorage.setItem fue llamado para usuarios y sesion
     expect(localStorage.setItem).toHaveBeenCalledWith(
       'usuarios',
       jasmine.any(String)
@@ -89,16 +77,12 @@ describe('ProfileComponent', () => {
     expect(window.alert).toHaveBeenCalledWith('Datos actualizados correctamente.');
   });
   it('should not save changes if the form is invalid', () => {
-    //Espiar alert
     spyOn(window, 'alert');
 
-    //Dejar el formulario en estado inválido
     component.perfilForm.get('nombre')?.setValue('');
 
-    //Ejecutar guardarCambios
     component.guardarCambios();
 
-    //Verificar que NO se llama a setItem ni alert
     expect(localStorage.setItem).not.toHaveBeenCalled();
     expect(window.alert).not.toHaveBeenCalled();
   });

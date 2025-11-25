@@ -1,5 +1,5 @@
 {
-  "name": "frontend",
+  "name": "gestion_de_laboratorios",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",

@@ -1,12 +1,12 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container-fluid">
     <a class="navbar-brand d-flex align-items-center" [routerLink]="['/']">
-      <img src="assets/img/logo_nav.png" alt="Logo" width="40" height="40"
-           class="d-inline-block align-text-top me-2" />
+      <img src="assets/img/logo_lab_nav.png" alt="Logo" width="40" height="40"
+        class="d-inline-block align-text-top me-2" />
+      Gestión de Laboratorios
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-            data-bs-target="#navbarNav" aria-controls="navbarNav"
-            aria-expanded="false" aria-label="Toggle navigation">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+      aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -16,19 +16,19 @@
           <a class="nav-link" [routerLink]="['/']">Inicio</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" [routerLink]="['/categoria/desayunos']">Desayunos</a>
+          <a class="nav-link" [routerLink]="['/categoria/clinico']">Clínico</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" [routerLink]="['/categoria/almuerzos']">Almuerzos</a>
+          <a class="nav-link" [routerLink]="['/categoria/investigacion']">Investigación</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" [routerLink]="['/categoria/veganas']">Veganas</a>
+          <a class="nav-link" [routerLink]="['/categoria/educativo']">Educativo</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" [routerLink]="['/categoria/postres']">Postres</a>
+          <a class="nav-link" [routerLink]="['/categoria/industrial']">Industrial</a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" routerLink="/chefs">Chefs</a>
+        <li class="nav-item" *ngIf="esAdmin">
+          <a class="nav-link" routerLink="/gestion-laboratorios">Gestión Laboratorios</a>
         </li>
       </ul>
 

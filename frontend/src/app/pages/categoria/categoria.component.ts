@@ -2,18 +2,7 @@ import { Component, OnInit, ViewChild, ElementRef, AfterViewInit } from '@angula
 import { ActivatedRoute, Router } from '@angular/router';
 import { Modal } from 'bootstrap';
 import { FavoritosService } from 'src/app/services/favoritos.service';
-import { RecetasService } from 'src/app/services/recetas.service';
-
-/**
- * Componente que muestra una lista de recetas según
- * la categoría seleccionada en la URL.
- *
- * Permite gestionar favoritos y mostrar detalles en un modal.
- *
- * @export
- * @class CategoriaComponent
- * @implements {OnInit, AfterViewInit}
- */
+import { LaboratoriosService, Laboratorio } from 'src/app/services/laboratorios.service';
 
 @Component({
   selector: 'app-categoria',
@@ -21,60 +10,57 @@ import { RecetasService } from 'src/app/services/recetas.service';
   styleUrls: ['./categoria.component.css']
 })
 export class CategoriaComponent implements OnInit, AfterViewInit {
-  recetas: any[] = [];
-  recetaSeleccionada: any = null;
+  laboratorios: any[] = [];
+  laboratorioSeleccionado: Laboratorio | null = null;
   tipo: string = '';
   private modalInstance: Modal | null = null;
 
-  @ViewChild('modalReceta') modalReceta!: ElementRef;
+  @ViewChild('modalLaboratorio') modalLaboratorio!: ElementRef;
 
   constructor(
     private route: ActivatedRoute,
     private favoritosService: FavoritosService,
     private router: Router,
-    private recetasService: RecetasService
+    private laboratoriosService: LaboratoriosService
   ) { }
 
-  
- 
+
+
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
       this.tipo = params.get('tipo') || '';
-      const recetasCrudas = this.recetasService.getRecetasPorCategoria()[this.tipo] || [];
-      
-      // Agrega propiedad `esFavorita` para cada receta
-      this.recetas = recetasCrudas.map((receta: any) => ({
-        ...receta,
-        esFavorita: this.favoritosService.esFavorito(receta.nombre)
+      const laboratoriosCrudos = this.laboratoriosService.getLaboratoriosPorCategoria(this.tipo);
+
+      this.laboratorios = laboratoriosCrudos.map((lab: Laboratorio) => ({
+        ...lab,
+        esFavorito: this.favoritosService.esFavorito(lab.id)
       }));
     });
   }
 
-  // Se llama desde el hijo
-  manejarFavorito(recetaNombre: string): void {
-    const resultado = this.favoritosService.alternarFavorito(recetaNombre);
+  manejarFavorito(laboratorioId: number): void {
+    const resultado = this.favoritosService.alternarFavorito(laboratorioId);
 
     if (resultado === 'login') {
-      alert('Debes iniciar sesión como usuario normal para agregar recetas a favoritos.');
+      alert('Debes iniciar sesión como usuario normal para agregar laboratorios a favoritos.');
       this.router.navigate(['/login']);
       return;
     }
 
-    // Actualiza visualmente el icono de favorito
-    const receta = this.recetas.find(r => r.nombre === recetaNombre);
-    if (receta) {
-      receta.esFavorita = !receta.esFavorita;
+    const lab = this.laboratorios.find(l => l.id === laboratorioId);
+    if (lab) {
+      lab.esFavorito = !lab.esFavorito;
     }
 
     alert(resultado);
   }
 
   ngAfterViewInit(): void {
-    this.modalInstance = new Modal(this.modalReceta.nativeElement);
+    this.modalInstance = new Modal(this.modalLaboratorio.nativeElement);
   }
 
-  abrirModal(receta: any): void {
-    this.recetaSeleccionada = receta;
+  abrirModal(laboratorio: Laboratorio): void {
+    this.laboratorioSeleccionado = laboratorio;
     this.modalInstance?.show();
   }
 }

@@ -1,18 +1,12 @@
 import { Injectable } from '@angular/core';
-/**
- * Servicio que permite gestionar recetas favoritas de los usuarios.
- * Incluye funcionalidades para obtener, verificar y alternar favoritos usando `localStorage`.
- *
- * @export
- * @class FavoritosService
- */
+
 @Injectable({
   providedIn: 'root'
 })
 export class FavoritosService {
-  private readonly STORAGE_KEY = 'favoritos';
+  private readonly STORAGE_KEY = 'favoritos_laboratorios';
 
-  constructor() {}
+  constructor() { }
 
   obtenerSesion(): any {
     return JSON.parse(localStorage.getItem('sesion') || 'null');
@@ -26,13 +20,13 @@ export class FavoritosService {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(favoritos));
   }
 
-  esFavorito(receta: string): boolean {
+  esFavorito(laboratorioId: number): boolean {
     const sesion = this.obtenerSesion();
     const favoritos = this.obtenerFavoritos();
-    return favoritos.some(item => item.email === sesion?.email && item.receta === receta);
+    return favoritos.some(item => item.email === sesion?.email && item.laboratorioId === laboratorioId);
   }
 
-  alternarFavorito(receta: string): string {
+  alternarFavorito(laboratorioId: number): string {
     const sesion = this.obtenerSesion();
 
     if (!sesion || sesion.tipo !== 'normal') {
@@ -41,15 +35,15 @@ export class FavoritosService {
     }
 
     const favoritos = this.obtenerFavoritos();
-    const index = favoritos.findIndex(item => item.email === sesion.email && item.receta === receta);
+    const index = favoritos.findIndex(item => item.email === sesion.email && item.laboratorioId === laboratorioId);
 
     let mensaje = '';
     if (index !== -1) {
       favoritos.splice(index, 1);
-      mensaje = `"${receta}" fue eliminada de tus favoritos.`;
+      mensaje = `Laboratorio eliminado de tus favoritos.`;
     } else {
-      favoritos.push({ receta, email: sesion.email });
-      mensaje = `"${receta}" fue agregada a tus favoritos.`;
+      favoritos.push({ laboratorioId, email: sesion.email });
+      mensaje = `Laboratorio agregado a tus favoritos.`;
     }
 
     this.guardarFavoritos(favoritos);
