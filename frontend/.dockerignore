@@ -6,3 +6,5 @@ Dockerfile
 Dockerfile.prod
 .env
 *.log
+.vscode
+.angular
