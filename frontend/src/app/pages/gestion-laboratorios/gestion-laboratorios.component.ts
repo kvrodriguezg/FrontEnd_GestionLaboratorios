@@ -39,17 +39,23 @@ export class GestionLaboratoriosComponent implements OnInit {
   }
 
   cargarLaboratorios(): void {
-    this.laboratorios = this.laboratoriosService.getLaboratorios();
+    this.laboratoriosService.getLaboratorios().subscribe(labs => {
+      this.laboratorios = labs;
+    });
   }
 
   guardar(): void {
     if (this.editando) {
-      this.laboratoriosService.actualizarLaboratorio(this.formulario);
+      this.laboratoriosService.actualizarLaboratorio(this.formulario).subscribe(() => {
+        this.cargarLaboratorios();
+        this.cancelar();
+      });
     } else {
-      this.laboratoriosService.agregarLaboratorio(this.formulario);
+      this.laboratoriosService.agregarLaboratorio(this.formulario).subscribe(() => {
+        this.cargarLaboratorios();
+        this.cancelar();
+      });
     }
-    this.cargarLaboratorios();
-    this.cancelar();
   }
 
   editar(lab: Laboratorio): void {
@@ -59,8 +65,9 @@ export class GestionLaboratoriosComponent implements OnInit {
 
   eliminar(id: number): void {
     if (confirm('¿Estás seguro de eliminar este laboratorio?')) {
-      this.laboratoriosService.eliminarLaboratorio(id);
-      this.cargarLaboratorios();
+      this.laboratoriosService.eliminarLaboratorio(id).subscribe(() => {
+        this.cargarLaboratorios();
+      });
     }
   }
 

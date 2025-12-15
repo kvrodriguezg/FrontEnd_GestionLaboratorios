@@ -12,7 +12,7 @@ const mockFavoritosService = {
 };
 
 const mockLaboratoriosService = {
-  getLaboratoriosPorCategoria: (categoria: string) => [
+  getLaboratoriosPorCategoria: (categoria: string) => of([
     {
       id: 1,
       nombre: 'Laboratorio 1',
@@ -24,7 +24,7 @@ const mockLaboratoriosService = {
       equipamiento: [],
       estado: 'disponible'
     }
-  ]
+  ])
 };
 
 const mockRouter = {

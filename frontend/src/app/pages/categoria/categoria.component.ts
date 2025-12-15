@@ -29,12 +29,12 @@ export class CategoriaComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
       this.tipo = params.get('tipo') || '';
-      const laboratoriosCrudos = this.laboratoriosService.getLaboratoriosPorCategoria(this.tipo);
-
-      this.laboratorios = laboratoriosCrudos.map((lab: Laboratorio) => ({
-        ...lab,
-        esFavorito: this.favoritosService.esFavorito(lab.id)
-      }));
+      this.laboratoriosService.getLaboratoriosPorCategoria(this.tipo).subscribe(laboratoriosCrudos => {
+        this.laboratorios = laboratoriosCrudos.map((lab: Laboratorio) => ({
+          ...lab,
+          esFavorito: this.favoritosService.esFavorito(lab.id)
+        }));
+      });
     });
   }
 

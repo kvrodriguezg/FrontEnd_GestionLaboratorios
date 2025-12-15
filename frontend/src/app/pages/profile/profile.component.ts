@@ -1,6 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { Router } from '@angular/router';
+import { UsuariosService, Usuario } from '../../services/usuarios.service';
+import Swal from 'sweetalert2';
+
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.component.html',
@@ -9,40 +12,40 @@ import { Router } from '@angular/router';
 export class ProfileComponent implements OnInit {
   perfilForm!: FormGroup;
   sesion: any;
-  usuarios: any[] = [];
-  rut: string = '';
+  usuario: Usuario | undefined;
 
-  constructor(private router: Router, private fb: FormBuilder) { }
+  constructor(
+    private router: Router,
+    private fb: FormBuilder,
+    private usuariosService: UsuariosService
+  ) { }
 
   ngOnInit(): void {
     const sesionStorage = localStorage.getItem('sesion');
-    const usuariosStorage = localStorage.getItem('usuarios');
-
     if (!sesionStorage) {
       this.router.navigate(['/']);
       return;
     }
 
     this.sesion = JSON.parse(sesionStorage);
-    this.usuarios = usuariosStorage ? JSON.parse(usuariosStorage) : [];
+    this.usuariosService.getUsuarioByEmail(this.sesion.email).subscribe(user => {
+      this.usuario = user;
 
-    const usuario = this.usuarios.find(u => u.email === this.sesion.email);
-    if (!usuario) return;
+      if (!this.usuario) return;
 
-    this.rut = usuario.rut || '';
-
-    this.perfilForm = this.fb.group({
-      nombre: [usuario.nombre || '', Validators.required],
-      email: [
-        usuario.email || '',
-        [
-          Validators.required,
-          Validators.email,
-          this.emailPersonalizadoValidator()
-        ]
-      ],
-      telefono: [usuario.telefono || '', [Validators.required, Validators.pattern(/^\d{9}$/)]],
-      fechaNacimiento: [usuario.fechaNacimiento || '', [Validators.required, this.validarEdadMinima(13)]]
+      this.perfilForm = this.fb.group({
+        nombre: [this.usuario.nombre || '', Validators.required],
+        email: [
+          this.usuario.email || '',
+          [
+            Validators.required,
+            Validators.email,
+            this.emailPersonalizadoValidator()
+          ]
+        ],
+        telefono: [this.usuario.telefono || '', [Validators.required, Validators.pattern(/^\d{9}$/)]],
+        fechaNacimiento: [this.usuario.fechaNacimiento || '', [Validators.required, this.validarEdadMinima(13)]]
+      });
     });
   }
 
@@ -58,26 +61,31 @@ export class ProfileComponent implements OnInit {
     }
 
     const formData = this.perfilForm.value;
-    const index = this.usuarios.findIndex(u => u.email === this.sesion.email);
-    if (index !== -1) {
-      //Verificar si el nuevo correo ya está en uso por otro usuario
-      const correoExiste = this.usuarios.some((u, i) => i !== index && u.email === formData.email);
-      if (correoExiste) {
-        alert('El correo electrónico ya está en uso por otro usuario.');
-        return;
+
+    // El servicio maneja la validación de duplicados
+    this.usuariosService.actualizarUsuario(formData, this.sesion.email).subscribe(exito => {
+      if (exito) {
+        // Si cambió el email, actualizamos la sesión local
+        if (formData.email !== this.sesion.email) {
+          this.sesion.email = formData.email;
+          localStorage.setItem('sesion', JSON.stringify(this.sesion));
+        }
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Actualizado',
+          text: 'Datos actualizados correctamente.',
+          timer: 2000,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: 'El correo electrónico ya está en uso por otro usuario.'
+        });
       }
-
-      this.usuarios[index] = {
-        ...this.usuarios[index],
-        ...formData
-      };
-
-      localStorage.setItem('usuarios', JSON.stringify(this.usuarios));
-      this.sesion.email = formData.email;
-      localStorage.setItem('sesion', JSON.stringify(this.sesion));
-
-      alert('Datos actualizados correctamente.');
-    }
+    });
   }
 
   validarEdadMinima(minEdad: number): ValidatorFn {
@@ -97,7 +105,8 @@ export class ProfileComponent implements OnInit {
   }
 
   emailPersonalizadoValidator(): ValidatorFn {
-    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // Regex safer for SonarQube (limits repetition)
+    const regexEmail = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
     return (control: AbstractControl): ValidationErrors | null => {
       if (!control.value) return null;
 

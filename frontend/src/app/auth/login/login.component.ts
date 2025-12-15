@@ -31,11 +31,12 @@ export class LoginComponent {
 
     const { email, password } = this.loginForm.value;
 
-    const logged = this.authService.login(email, password);
-    if (logged) {
-      this.router.navigate(['/']);
-    } else {
-      alert('Correo o contraseña incorrectos.');
-    }
+    this.authService.login(email, password).subscribe(logged => {
+      if (logged) {
+        this.router.navigate(['/']);
+      } else {
+        alert('Correo o contraseña incorrectos.');
+      }
+    });
   }
 }

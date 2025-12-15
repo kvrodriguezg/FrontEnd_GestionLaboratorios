@@ -1,5 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UsuariosService, Usuario } from '../../services/usuarios.service';
+import Swal from 'sweetalert2';
+
+declare var bootstrap: any;
 
 @Component({
   selector: 'app-admin',
@@ -7,91 +12,115 @@ import { Router } from '@angular/router';
   styleUrls: ['./admin.component.css']
 })
 export class AdminComponent implements OnInit {
-  usuarios: any[] = [];
+  usuarios: Usuario[] = [];
   sesion: any = null;
+  editForm!: FormGroup;
+  usuarioSeleccionadoIndex: number = -1;
+  modal: any;
 
-  constructor(private router: Router) { }
+  constructor(
+    private router: Router,
+    private usuariosService: UsuariosService,
+    private fb: FormBuilder
+  ) {
+    this.initForm();
+  }
 
   ngOnInit(): void {
     this.sesion = JSON.parse(localStorage.getItem('sesion') || 'null');
     if (!this.sesion || this.sesion.tipo !== 'admin') {
-      alert('Acceso denegado. Solo para administradores.');
-      this.router.navigate(['/']);
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'Solo para administradores.'
+      }).then(() => {
+        this.router.navigate(['/']);
+      });
       return;
     }
 
     this.cargarUsuarios();
+  }
+
+  private initForm(): void {
+    this.editForm = this.fb.group({
+      nombre: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      telefono: ['', [Validators.required, Validators.pattern(/^[0-9]{9}$/)]]
+    });
   }
 
   cargarUsuarios(): void {
-    this.usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+    this.usuariosService.getUsuarios().subscribe(users => {
+      this.usuarios = users;
+    });
   }
 
-  editarUsuario(index: number): void {
-    const usuario = this.usuarios[index];
-    const nuevoNombre = prompt('Nuevo nombre:', usuario.nombre)?.trim();
-    const nuevoCorreo = prompt('Nuevo correo:', usuario.email)?.trim();
-    const nuevoTelefono = prompt('Nuevo teléfono:', usuario.telefono)?.trim();
+  abrirModalEditar(usuario: Usuario, index: number): void {
+    this.usuarioSeleccionadoIndex = index;
+    this.editForm.patchValue({
+      nombre: usuario.nombre,
+      email: usuario.email,
+      telefono: usuario.telefono
+    });
 
-    if (!nuevoNombre) {
-      alert('Nombre no puede ser vacío');
+    const modalElement = document.getElementById('editUserModal');
+    if (modalElement) {
+      this.modal = new bootstrap.Modal(modalElement);
+      this.modal.show();
+    }
+  }
+
+  guardarCambios(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
       return;
     }
 
-    if (!nuevoCorreo || !this.validarEmail(nuevoCorreo)) {
-      alert('Correo no válido');
-      return;
-    }
+    const nuevoUsuarioData = this.editForm.value;
+    const usuarioOriginal = this.usuarios[this.usuarioSeleccionadoIndex];
 
-    const telefonoRegex = /^[0-9]{9}$/;
-    if (!nuevoTelefono || !telefonoRegex.test(nuevoTelefono)) {
-      alert('El teléfono debe contener exactamente 9 dígitos.');
-      return;
-    }
+    this.usuariosService.actualizarUsuario(nuevoUsuarioData, usuarioOriginal.email).subscribe(exito => {
+      if (exito) {
+        if (usuarioOriginal.email === this.sesion.email) {
+          this.sesion.email = nuevoUsuarioData.email;
+          localStorage.setItem('sesion', JSON.stringify(this.sesion));
+        }
 
+        Swal.fire('Actualizado', 'Usuario actualizado correctamente', 'success');
+        this.cargarUsuarios();
+        this.modal.hide();
+      } else {
+        Swal.fire('Error', 'El correo ya está en uso por otro usuario o error al actualizar', 'error');
+      }
+    });
+  }
+
+  eliminarUsuario(usuario: Usuario): void {
     if (usuario.email === this.sesion.email) {
-      this.sesion.email = nuevoCorreo;
-      localStorage.setItem('sesion', JSON.stringify(this.sesion));
-    }
-
-    //Verificar si el correo ya existe en otro usuario
-    const correoExiste = this.usuarios.some((u, i) => i !== index && u.email === nuevoCorreo);
-    if (correoExiste) {
-      alert('El correo electrónico ya está en uso por otro usuario.');
+      Swal.fire('Error', 'No puedes eliminar tu propio usuario.', 'error');
       return;
     }
 
-    this.usuarios[index].nombre = nuevoNombre;
-    this.usuarios[index].email = nuevoCorreo;
-    this.usuarios[index].telefono = nuevoTelefono;
-
-    localStorage.setItem('usuarios', JSON.stringify(this.usuarios));
-    alert('Usuario actualizado ✅');
-    this.cargarUsuarios();
-  }
-
-  eliminarUsuario(index: number): void {
-    const usuario = this.usuarios[index];
-
-    if (usuario.email === this.sesion.email) {
-      alert('No puedes eliminar tu propio usuario.');
-      return;
-    }
-
-    if (confirm('¿Estás seguro de eliminar este usuario?')) {
-      this.usuarios.splice(index, 1);
-      localStorage.setItem('usuarios', JSON.stringify(this.usuarios));
-      alert('Usuario eliminado ❌');
-      this.cargarUsuarios();
-    }
-  }
-
-  validarEmail(email: string): boolean {
-    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!regexEmail.test(email.trim())) {
-      alert('Formato de Email no válido');
-      return false;
-    }
-    return true;
+    Swal.fire({
+      title: '¿Estás seguro?',
+      text: "No podrás revertir esto",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Sí, eliminarlo'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.usuariosService.eliminarUsuario(usuario.email).subscribe(exito => {
+          if (exito) {
+            Swal.fire('Eliminado!', 'El usuario ha sido eliminado.', 'success');
+            this.cargarUsuarios();
+          } else {
+            Swal.fire('Error', 'No se pudo eliminar el usuario.', 'error');
+          }
+        });
+      }
+    });
   }
 }

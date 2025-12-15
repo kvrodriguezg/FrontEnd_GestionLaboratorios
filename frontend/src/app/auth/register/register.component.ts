@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { Router } from '@angular/router';
+import { UsuariosService, Usuario } from 'src/app/services/usuarios.service';
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html',
@@ -10,7 +11,7 @@ export class RegisterComponent {
   registerForm: FormGroup;
   submitted = false;
 
-  constructor(private fb: FormBuilder, private router: Router) {
+  constructor(private fb: FormBuilder, private router: Router, private usuariosService: UsuariosService) {
     this.registerForm = this.fb.group({
       nombre: ['', Validators.required],
       rut: ['', [Validators.required, this.validarRut]],
@@ -24,6 +25,8 @@ export class RegisterComponent {
       confirmPassword: ['', Validators.required]
     }, { validators: this.passwordsIguales });
   }
+
+  // ... (get f, passwordsIguales, validarEdad, validarRut - no changes)
 
   get f(): { [key: string]: AbstractControl } {
     return this.registerForm.controls;
@@ -71,7 +74,7 @@ export class RegisterComponent {
     this.submitted = true;
     if (this.registerForm.invalid) return;
 
-    const nuevoUsuario = {
+    const nuevoUsuario: Usuario = {
       nombre: this.f['nombre'].value,
       rut: this.f['rut'].value,
       fechaNacimiento: this.f['fechaNacimiento'].value,
@@ -81,19 +84,13 @@ export class RegisterComponent {
       tipo: 'normal'
     };
 
-    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-    if (usuarios.some((u: any) => u.email === nuevoUsuario.email)) {
-      alert('Ya existe una cuenta con ese correo.');
-      return;
-    }
-    if (usuarios.some((u: any) => u.rut === nuevoUsuario.rut)) {
-      alert('Ya existe una cuenta con ese RUT.');
-      return;
-    }
-
-    usuarios.push(nuevoUsuario);
-    localStorage.setItem('usuarios', JSON.stringify(usuarios));
-    alert('¡Usuario registrado con éxito!');
-    this.router.navigate(['/login']);
+    this.usuariosService.agregarUsuario(nuevoUsuario).subscribe(exito => {
+      if (exito) {
+        alert('¡Usuario registrado con éxito!');
+        this.router.navigate(['/login']);
+      } else {
+        alert('Error al registrar. El correo ya podría estar en uso.');
+      }
+    });
   }
 }

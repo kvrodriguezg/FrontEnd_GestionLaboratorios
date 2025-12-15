@@ -15,8 +15,8 @@ export class NavComponent implements OnInit {
   ngOnInit(): void {
     const sesionStr = localStorage.getItem('sesion');
     this.sesion = sesionStr ? JSON.parse(sesionStr) : null;
-    this.esAdmin = this.sesion?.logueado && this.sesion.tipo === 'admin';
-    this.esNormal = this.sesion?.logueado && this.sesion.tipo === 'normal';
+    this.esAdmin = !!(this.sesion?.logueado && this.sesion.tipo === 'admin');
+    this.esNormal = !!(this.sesion?.logueado && this.sesion.tipo === 'normal');
   }
 
   cerrarSesion(): void {

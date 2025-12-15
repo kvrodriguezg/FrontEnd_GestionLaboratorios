@@ -33,11 +33,11 @@ export class FavoritesComponent implements OnInit, AfterViewInit {
     }
 
     const favoritosUsuario = favoritos.filter(f => f.email === sesion.email);
-    const todosLaboratorios = this.laboratoriosService.getLaboratorios();
-
-    this.laboratoriosFavoritos = todosLaboratorios.filter(lab =>
-      favoritosUsuario.some(f => f.laboratorioId === lab.id)
-    ).map(lab => ({ ...lab, esFavorito: true }));
+    this.laboratoriosService.getLaboratorios().subscribe(todosLaboratorios => {
+      this.laboratoriosFavoritos = todosLaboratorios.filter(lab =>
+        favoritosUsuario.some(f => f.laboratorioId === lab.id)
+      ).map(lab => ({ ...lab, esFavorito: true }));
+    });
   }
 
   ngAfterViewInit(): void {
